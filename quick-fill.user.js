@@ -5,6 +5,9 @@
 // @description  自定义快捷键与填充内容，在任何页面的输入框中一键填入常用文本。设置面板遵循 Material Design 3 规范。
 // @author       quick-fill
 // @license      MIT
+// @homepageURL  https://github.com/maomao0532/chrome-plugins
+// @downloadURL  https://raw.githubusercontent.com/maomao0532/chrome-plugins/main/quick-fill.user.js
+// @updateURL    https://raw.githubusercontent.com/maomao0532/chrome-plugins/main/quick-fill.user.js
 // @match        *://*/*
 // @grant        GM_getValue
 // @grant        GM_setValue
