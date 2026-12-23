@@ -4,6 +4,14 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gsf-demo-'));
 for(const name of ['inbox','listing']){
  const file=path.join(dir,name+'.html');
  const tests=name==='inbox'?`
+ for(let i=0;i<3;i++){
+   get('layout').selectedIndex=i;get('layout').onchange();field('tab-3').click();
+   field('readChat').click();
+   check(field('chatPreview').textContent.includes('卖家：Yes') && field('customer').textContent.includes('Alice'),'chat mode '+i);
+ }
+ get('buyer').selectedIndex=1;get('buyer').onchange();field('tab-3').click();
+ check(field('chatPreview').hidden,'demo switch');
+ get('layout').selectedIndex=0;get('layout').onchange();field('tab-0').click();
  click('send');
  await wait(6100);
  check(log.textContent.includes('你好'),'message');

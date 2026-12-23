@@ -40,6 +40,9 @@ const inbox=`
 <div class="line"><select id="buyer"><option>Alice · 橡木椅</option><option>Ben · 台灯</option><option>Chris · 书架</option></select>
 <input class="grow" id="message" value="你好，请问还在吗？" maxlength="300"><button class="primary" id="send">模拟来信</button></div>
 <div class="line" style="margin-top:12px"><button id="repeat">重复上一条</button><button id="own">模拟我的回复</button><button id="reset">重置本店案例</button></div></article>
+<article><div class="line"><h2 class="grow">当前客户对话</h2><select id="layout"><option>Marketplace 收件箱</option><option>Messenger</option><option>弹出聊天窗口</option></select></div>
+<div id="conversation"><h3 id="person"></h3><a id="item" href="/marketplace/item/123"></a><div id="chatRows" role="grid"></div></div>
+<small>切换上方买家，打开「AI 助手」→「读取当前对话」。生成回复只返回固定示例。</small></article>
 <article><h2>最近会话</h2><div id="threads"></div><small>蓝点表示未读。重复预览、已读消息和自己的回复应被过滤。</small></article>`;
 const listing=`
 <h1>新建商品</h1><p>点击“载入示例草稿”，再在助手里点“一键填入”。核对后进入确认页，测试手动或定时发布。</p>
@@ -56,7 +59,7 @@ const listing=`
 function setup(isInbox){
   const el=id=>document.getElementById(id);
   const shop=location.hash==='#202'?'202':'101';
-  const route=isInbox?'/marketplace/inbox/':'/marketplace/create/item/';
+  let route=isInbox?'/marketplace/inbox/':'/marketplace/create/item/';
   const cache=new Map();
   function GM_getValue(key,d){
     if(cache.has(key))return structuredClone(cache.get(key));
@@ -106,7 +109,31 @@ function setup(isInbox){
     el('shop').onchange=()=>{location.hash=el('shop').value;location.reload();};
     const initial=()=>['请问可以自取吗？','有其他颜色吗？','谢谢，周末见！'].map(msg=>({msg,unread:false}));
     let items=GM_getValue(prefix+'rows',initial());
+    function showChat(){
+      const index=el('buyer').selectedIndex;
+      const [person,item]=el('buyer').value.split(' · ');
+      const mode=el('layout').selectedIndex;
+      const thread=String(1000+index);
+      route=mode===1?'/messages/t/'+thread+'/':'/marketplace/inbox/';
+      const scope=el('conversation'),grid=el('chatRows');
+      scope.setAttribute('role',mode===2?'dialog':'group');
+      el('person').textContent=person;
+      el('item').textContent=item;
+      el('item').onclick=e=>e.preventDefault();
+      if(mode===1)grid.removeAttribute('data-thread-id');
+      else grid.dataset.threadId=thread;
+      grid.setAttribute('aria-label','Messages in conversation with '+person);
+      grid.replaceChildren();
+      for(const [mine,text] of [[false,'Is the '+item+' available?'],[true,'Yes, it is.'],[items[index].msg.startsWith('你：'),items[index].msg]]){
+        const row=document.createElement('div'),bubble=document.createElement('span');
+        row.setAttribute('role','row');row.setAttribute('aria-label',mine?'You sent':person+' sent');
+        row.style.cssText='margin:8px 0;text-align:'+(mine?'right;color:#2359d5':'left');
+        bubble.dir='auto';bubble.textContent=text;row.append(bubble);grid.append(row);
+      }
+    }
+    el('buyer').onchange=el('layout').onchange=showChat;
     function draw(){
+      showChat();
       GM_setValue(prefix+'rows',items);
       el('threads').replaceChildren();
       items.forEach((item,i)=>{

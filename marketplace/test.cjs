@@ -17,11 +17,12 @@ const GM_registerMenuCommand=(name,fn)=>reset=fn;
 window.confirm=()=>true;
 window.setInterval=fn=>timers.push(fn);
 const GM_getValue=(k,d)=>db[k]??d,GM_setValue=(k,v)=>db[k]=structuredClone(v),GM_deleteValue=k=>delete db[k];
-const ai=[];
+const ai=[];let delayed;
 const GM_xmlhttpRequest=r=>{
  const data=JSON.parse(r.data);
  if(data.messages){
    ai.push({...r,data});
+   if(data.messages.at(-1).content==='delay'){delayed=r;return;}
    r.onload({status:data.messages.at(-1).content==='fail'?401:200,responseText:JSON.stringify({choices:[{message:{content:'<b>arvo</b>'}}]})});
  }else{sent.push(data);r.onload({status:200});}
 };
@@ -51,6 +52,43 @@ $('aiInput').value='fail';await $('aiSend').onclick();
 check(ai[2].data.messages.length===2 && ai[2].data.messages[0].content==='Custom instruction' && $('aiStatus').textContent.includes('401') && $('aiInput').value==='fail','role and errors');
 $('aiConfig').click();$('aiRemember').checked=true;$('aiConnect').click();
 check(db['mp.123.aiConnection'].key==='fake-key','persist');
+// Simulate a Marketplace conversation with an explicit ID and a same-name Messenger buyer.
+const pane=document.createElement('div'),grid=document.createElement('div');
+const item=document.createElement('a');item.href='/marketplace/item/7';item.textContent='Desk';
+pane.append(item,grid);document.body.append(pane);
+grid.setAttribute('role','grid');grid.setAttribute('aria-label','Messages in conversation with Alex');
+grid.dataset.threadId='101';route='/marketplace/inbox/';
+function messages(tag){
+ grid.replaceChildren();
+ for(let i=0;i<24;i++){
+   const row=document.createElement('div'),bubble=document.createElement('span');
+   row.setAttribute('role','row');row.setAttribute('aria-label',i%2?'You sent':'Alex sent');
+   bubble.dir='auto';bubble.textContent=tag+i;row.append(bubble);grid.append(row);
+ }
+}
+messages('alpha');$('tab-3').click();$('readChat').click();
+check($('chatPreview').textContent.startsWith('买家：alpha4') && $('chatPreview').textContent.endsWith('卖家：alpha23') && ai.length===3,'manual read limit');
+$('aiInput').value='offer';await $('aiSend').onclick();
+check(ai[3].data.messages[1].content.includes('Desk')&&!ai[3].data.messages[1].content.includes('alpha3'),'product and context');
+$('aiInput').value='my draft';
+delete grid.dataset.threadId;route='/messages/e2ee/t/202/';messages('bravo');$('tab-3').click();
+check(!$('aiInput').value && !$('aiChat').textContent && $('chatPreview').hidden,'same name isolation');
+$('chatLimit').value='2';$('readChat').click();await $('aiSend').onclick();
+check(ai.length===5 && !JSON.stringify(ai[4].data).includes('alpha') && ai[4].data.messages[1].content.includes('bravo22') && !ai[4].data.messages[1].content.includes('bravo21'),'custom limit');
+$('aiInput').value='delay';const pending=$('aiSend').onclick();
+route='/';pane.setAttribute('role','dialog');grid.dataset.threadId='101';messages('alpha');$('tab-3').click();
+delayed.onload({status:200,responseText:JSON.stringify({choices:[{message:{content:'stale'}}]})});await pending;
+check($('aiInput').value==='my draft' && $('chatPreview').textContent.includes('alpha4') && !$('aiChat').textContent.includes('stale') && $('aiChat').textContent.includes('offer'),'restored popup and ignored stale response');
+$('readChat').click();check($('chatPreview').textContent.startsWith('买家：alpha22'),'popup refresh');
+const other=pane.cloneNode(true);other.lastChild.dataset.threadId='303';document.body.append(other);
+$('tab-3').click();check($('readChat').disabled && $('chatPreview').hidden,'ambiguous chat');
+other.lastChild.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+$('tab-3').click();check(!$('readChat').disabled && $('chatPreview').hidden,'focus second popup');
+grid.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+$('tab-3').click();check($('chatPreview').textContent.includes('alpha22'),'focus first popup');
+other.remove();delete grid.dataset.threadId;$('tab-3').click();check($('readChat').disabled,'missing thread');
+pane.remove();$('tab-3').click();
+check(!JSON.stringify(db).includes('alpha22'),'privacy');
 $('aiForget').click();check(!db['mp.123.aiConnection'].key,'forget');
 $('tab-0').click();
 route='/marketplace/inbox/';host.remove();await timers[0]();
