@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         快速填充 Quick Fill（MD3）
 // @namespace    quick-fill-md3
-// @version      1.2.0
+// @version      1.2.1
 // @description  自定义快捷键与填充内容，在任何页面的输入框中一键填入常用文本。设置面板遵循 Material Design 3 规范。
 // @author       quick-fill
 // @license      MIT
-// @homepageURL  https://github.com/maomao0532/chrome-plugins
-// @downloadURL  https://raw.githubusercontent.com/maomao0532/chrome-plugins/main/quick-fill.user.js
-// @updateURL    https://raw.githubusercontent.com/maomao0532/chrome-plugins/main/quick-fill.user.js
+// @homepageURL  https://github.com/maomao0532/chrome-plugins/tree/main/quick-fill
+// @downloadURL  https://raw.githubusercontent.com/maomao0532/chrome-plugins/main/quick-fill/quick-fill.user.js
+// @updateURL    https://raw.githubusercontent.com/maomao0532/chrome-plugins/main/quick-fill/quick-fill.user.js
 // @match        *://*/*
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -37,7 +37,7 @@
    * ===================================================================== */
 
   /* ---------- 1. 常量与工具 ---------- */
-  const VERSION = '1.2.0';
+  const VERSION = '1.2.1';
   const TAG = 'quick-fill-root';
   const IS_TOP = (() => { try { return window.top === window; } catch (_) { return false; } })();
   const IS_MAC = /Mac|iPhone|iPad|iPod/.test(navigator.platform || '');
